@@ -1,0 +1,60 @@
+// Prüft die MA 48: Ankündigung auf der Karte, Müllauto, Kontrollor, Grundreinigung und oranger Mistkübel.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const SEITE = 'file://' + path.join(__dirname, '..', 'index.html'), AUS = path.join(__dirname, 'out');
+fs.mkdirSync(AUS, { recursive: true });
+(async () => {
+  const b = await chromium.launch();
+  const pg = await b.newPage({ viewport: { width: 1320, height: 1000 }, deviceScaleFactor: 1 });
+  const errs = [];
+  pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  pg.on('requestfailed', r => errs.push('REQFAIL ' + r.url()));
+  await pg.goto(SEITE);
+  await pg.evaluate(() => {
+    const s = HK.newGame({ name: 'Testhütte', rivals: 3, length: 40, difficulty: 1, seed: 5 });
+    s.week = 4; s.players[0].rank = 4; s.players[0].cash = 90000;
+    const mk = (owner, d, type, o) => s.haeusl.push(Object.assign({ id: s.nextId++, owner, d, type, price: 1.2, putz: 2, S: 95, Z: 90, aus: [], effects: [], closed: 0, plak: 0, reise: false, bruch: false, hit: false, last: { cust: 600, rev: 800, profit: 300, ans: 2, qf: 1, week: 3 }, age: 3 }, o || {}));
+    mk(0, 1, 'standard', { slot: 0, S: 30, aus: ['kuebel'] });
+    mk(1, 1, 'anstalt', { slot: 1, insp: 3, inspRes: 'strafe', S: 35 });
+    mk(0, 6, 'palais', { slot: 0, insp: 3, inspRes: 'gold', plak: 5, aus: ['kuebel', 'duft'] });
+    mk(2, 6, 'standard', { slot: 1, closed: 1, insp: 3, inspRes: 'zu', S: 10 });
+    s.amt = { d: 1, week: 4 };
+    localStorage.setItem('haeuslkaiser.save.v1', JSON.stringify(s));
+  });
+  await pg.reload(); await pg.waitForTimeout(700);
+  const st = () => pg.evaluate(() => JSON.parse(localStorage.getItem('haeuslkaiser.save.v1')));
+  const bz = async n => { const r = await pg.evaluate(n => { const t = document.querySelectorAll('#marks text.mapnum')[n - 1].getBoundingClientRect(); return [t.x + t.width / 2, t.y - 3]; }, n); await pg.mouse.click(r[0], r[1]); };
+  const decode = () => pg.evaluate(() => Promise.all([...document.querySelectorAll('#sheet image, .kulisse image')].map(i => i.decode ? i.decode().catch(() => 0) : 0)));
+  const klick = sel => pg.evaluate(q => document.querySelector(q).dispatchEvent(new MouseEvent('click', { bubbles: true })), sel);
+  const logo = await pg.textContent('.nn');
+  await bz(1); await pg.waitForTimeout(300); await decode();
+  const hinweis = await pg.evaluate(() => !!document.querySelector('.status.amt'));
+  await (await pg.$('.kulisse')).screenshot({ path: AUS + '/ma48-bezirk1.png' });
+  await (await pg.$('#map')).screenshot({ path: AUS + '/ma48-karte.png' }).catch(() => 0);
+  // Grundreinigung über die Karte
+  const vor = await st();
+  await klick('[data-act=rein48][data-h="1"]'); await pg.waitForTimeout(300); await decode();
+  const nach = await st();
+  const knopfZu = await pg.evaluate(() => document.querySelector('[data-act=rein48][data-h="1"]').disabled);
+  await (await pg.$('.kulisse')).screenshot({ path: AUS + '/ma48-bezirk1-48er.png' });
+  await klick('.plot[data-act=innen][data-h="1"]'); await pg.waitForTimeout(500); await decode(); await pg.waitForTimeout(200);
+  await (await pg.$('#sheet .innen')).screenshot({ path: AUS + '/ma48-innen-48er.png' });
+  await pg.click('#sheet [data-act=close]');
+  await bz(6); await pg.waitForTimeout(300); await decode();
+  await (await pg.$('.kulisse')).screenshot({ path: AUS + '/ma48-bezirk6.png' });
+  await klick('.plot[data-act=innen][data-h="4"]'); await pg.waitForTimeout(500); await decode(); await pg.waitForTimeout(200);
+  await (await pg.$('#sheet .innen')).screenshot({ path: AUS + '/ma48-innen-gesperrt.png' });
+  const zuText = await pg.textContent('#sheet .status.amt');
+  await pg.click('#sheet [data-act=close]');
+  // Woche beenden: Schwerpunkt in Bezirk 1, neue Ankündigung im Blatt
+  await pg.click('[data-act=endweek]'); await pg.waitForTimeout(300);
+  const blatt = await pg.evaluate(() => [...document.querySelectorAll('#sheet li')].map(l => l.textContent).filter(t => /MA 48/.test(t)));
+  await pg.click('#sheet [data-act=close]');
+  const end = await st();
+  console.log('Logo:', logo, '| Hinweis im Bezirk:', hinweis, '| 48er: Sauberkeit', vor.haeusl[0].S, '->', nach.haeusl[0].S, 'Kassa', vor.players[0].cash, '->', nach.players[0].cash, 'Amtswege', nach.players[0].apUsed, 'Knopf gesperrt', knopfZu);
+  console.log('gesperrt:', zuText);
+  console.log('Bezirk 1 kontrolliert:', end.haeusl.filter(h => h.d === 1).map(h => h.insp + ':' + h.inspRes).join(', '), '| nächste Ankündigung:', JSON.stringify(end.amt));
+  console.log('Blatt:', blatt.map(t => t.slice(0, 110)).join(' || '));
+  console.log('errors', JSON.stringify(errs));
+  await b.close();
+})();

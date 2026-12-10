@@ -5,6 +5,7 @@ BOGEN = {
     'personal': (1, ['frau', 'putzmann', 'putzfrau', 'hausm'], 420),
     'gaeste': (1, ['gast1', 'gast2', 'gast3', 'ruecken'], 420),
     'dinge': (2, ['drehkreuz', 'horn', 'tonne', 'duft', 'wurst', 'rollen', 'kuebel', 'wickel'], 260),
+    'ma48': (1, ['kontrollor', 'arbeiter', 'kuebel48', 'muellauto'], 420),   # Schrift am Kübel wurde vorher im Bogen übermalt
 }
 info = {}
 for bogen, (rows, names, maxh) in BOGEN.items():
