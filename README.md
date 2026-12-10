@@ -11,8 +11,9 @@ Derber Wiener Schmäh inklusive. Alles ist Satire: Das Spiel hat nichts mit der 
 ## Was drin ist
 
 - 23 Bezirke von schräg oben, mit Bauplätzen an bekannten Orten (der erste Ort jedes Bezirks ist die Bestlage)
-- vier Häusl-Typen, fünf Putzdienste, zehn Ausbauten, sechs Gemeinheiten gegen die Konkurrenz
+- vier Häusl-Typen, fünf Putzdienste, elf Ausbauten, sechs Gemeinheiten gegen die Konkurrenz
 - Innenansicht jedes Häusls mit einzelnen Kabinen, sauber oder zum Speiben
+- die MA 48 kündigt Schwerpunktkontrollen an, verteilt Strafen und Goldene Häuslschlüssel und kommt auf Bestellung zur Grundreinigung
 - Jahreszeiten, Ereignisse, Ränge vom Häuslputzer bis zum k. u. k. Hofscheißer
 
 ## Aufbau

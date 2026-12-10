@@ -122,6 +122,8 @@
     svg.innerHTML = h;
     MAP.paths = g.paths;
   }
+  // Hat die MA 48 für diese Woche eine Schwerpunktkontrolle in diesem Bezirk angekündigt?
+  const amtHier = dId => !!(state && state.amt && state.amt.d === dId && state.amt.week === state.week);
   function mix(t) {
     const a = [243, 240, 226], b = [128, 165, 124];
     return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
@@ -136,6 +138,7 @@
       marks += '<text class="mapnum" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 1).toFixed(1) + '">' + d.id + '</text>';
       const ev = ctx && ctx.evs.some(e => e.d.length < 23 && e.d.indexOf(d.id) >= 0);
       if (ev) marks += '<text class="mapstar" x="' + (p[0] + 13).toFixed(1) + '" y="' + (p[1] - 4).toFixed(1) + '">★</text>';
+      if (amtHier(d.id)) marks += '<g transform="translate(' + (p[0] - 15).toFixed(1) + ' ' + (p[1] - 5).toFixed(1) + ')" pointer-events="none"><circle r="7.6" fill="#f08a1c" stroke="#17211c" stroke-width="1.1"/><text y="2.8" font-size="8" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#fffefa">48</text></g>';
       const n = d.slots, x0 = p[0] - (n - 1) * 5.5;
       for (let i = 0; i < n; i++) {
         const h = list[i];
@@ -174,7 +177,7 @@
     const el = $('#legend');
     if (!state) { el.innerHTML = '<span>Stilisierte Karte der 23 Bezirke. Je grüner, desto mehr volle Blasen. Jede Klobrille ist ein Standplatz.</span>'; return; }
     el.innerHTML = HK.ranking(state).map(r => '<span class="who">' + face(r.id, 24) + esc(r.short) + ' ' + (r.alive ? num(r.pts) : 'krachen gegangen') + '</span>').join('') +
-      '<span><i class="dot free"></i> freie Klobrille · ★ Ereignis · je grüner, desto mehr volle Blasen</span>';
+      '<span><i class="dot free"></i> freie Klobrille · ★ Ereignis · <i class="dot amt"></i> Kontrolle der MA 48 · je grüner, desto mehr volle Blasen</span>';
   }
 
   /* ---------- Zeichnungen: alles Vektor, alles selbst gemacht ---------- */
@@ -288,6 +291,12 @@
     let s = '<svg class="kulisse" viewBox="0 0 640 640" role="group" aria-label="' + esc(d.name) + ' von schräg oben mit ' + n + (n === 1 ? ' Stellplatz' : ' Stellplätzen') + '">';
     s += '<image href="img/iso' + d.id + '.jpg" width="640" height="640" preserveAspectRatio="xMidYMid slice"/>';
     let oben = '';
+    if (amtHier(d.id)) {
+      // Das Müllauto parkt in der Ecke, die am weitesten von allen Bauplätzen weg ist.
+      const ecke = [[96, 566], [544, 566], [96, 110], [544, 110]].map(e => [e, Math.min.apply(null, Array.from({ length: n }, (_, i) => Math.hypot(at(i)[0] * 640 - e[0], at(i)[1] * 640 - e[1])))]).sort((x, y) => y[1] - x[1])[0][0];
+      s += '<image href="img/f-muellauto.png" x="' + (ecke[0] - 62) + '" y="' + (ecke[1] - 58) + '" width="124" height="109"/>';
+      oben += '<g transform="rotate(-3 ' + ecke[0] + ' ' + (ecke[1] - 70) + ')"><rect x="' + (ecke[0] - 66) + '" y="' + (ecke[1] - 84) + '" width="132" height="24" rx="5" fill="#f08a1c" stroke="#17211c" stroke-width="1.8"/><text x="' + ecke[0] + '" y="' + (ecke[1] - 67) + '" font-size="13" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">MA 48 kontrolliert</text></g>';
+    }
     // Hinten zuerst zeichnen, damit vordere Häusln die hinteren verdecken.
     Array.from({ length: n }, (_, i) => i).sort((x, y) => at(x)[1] - at(y)[1]).forEach(i => {
       const p = at(i), cx = Math.round(p[0] * 640), cy = Math.round(p[1] * 640), pw = p[2] * 640;
@@ -299,7 +308,10 @@
         const act = ' data-act="innen" data-h="' + h.id + '"', sub = o.short + (best ? ' · Bestlage' : ''), fx = Math.round(cx + fw * 0.5 + 4);
         s += '<g class="plot"' + act + ' tabindex="0" role="button" aria-label="' + esc(HK.TYPES[h.type].name + ' von ' + o.name + ' am Standort ' + name + ', hineinschauen') + '">' +
           '<ellipse cx="' + Math.round(cx + fw * 0.1) + '" cy="' + Math.round(cy + fh * 0.05) + '" rx="' + Math.round(fw * 0.6) + '" ry="' + Math.round(fw * 0.23) + '" fill="#17211c" opacity="0.3"/>' +
+          (h.rein === state.week ? '<image href="img/f-muellauto.png" x="' + Math.round(cx - fw * 0.5 - 70) + '" y="' + Math.round(cy - 52) + '" width="88" height="77"/>' : '') +
           '<image href="img/iso-' + h.type + '.png" x="' + x + '" y="' + y + '" width="' + fw + '" height="' + fh + '"/>' +
+          (HK.has(h, 'kuebel') ? '<image href="img/f-kuebel48.png" x="' + Math.round(cx + fw * 0.3) + '" y="' + Math.round(cy + fh * (1 - F[2]) - 38) + '" width="23" height="42"/>' : '') +
+          (h.insp === state.week - 1 ? '<g transform="translate(' + Math.round(cx + fw * 0.36) + ' ' + (y + 10) + ')"><circle r="12" fill="#f08a1c" stroke="#17211c" stroke-width="2"/><text y="5" font-size="15" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">' + (h.inspRes === 'zu' || h.inspRes === 'strafe' ? '!' : '✓') + '</text><title>' + (h.inspRes === 'gold' ? 'Kontrolle bestanden, Goldener Häuslschlüssel' : h.inspRes === 'zu' ? 'Von der MA 48 zugesperrt' : h.inspRes === 'strafe' ? 'Strafe von der MA 48' : 'Von der MA 48 kontrolliert, nichts gefunden') + '</title></g>' : '') +
           '<path d="M' + fx + ' ' + (cy + 6) + 'V' + (cy - 50) + '" stroke="#17211c" stroke-width="3" stroke-linecap="round"/><path d="M' + (fx + 1) + ' ' + (cy - 49) + 'h26l-6 8l6 8h-26z" fill="' + COLORS[h.owner] + '" stroke="#17211c" stroke-width="1.8" stroke-linejoin="round"/>' +
           '<g transform="translate(' + Math.round(cx - fw * 0.42) + ' ' + Math.round(cy + fh * (1 - F[2]) - 6) + ')"><g class="tuerknopf"><circle r="15" fill="#e8b83f" stroke="#17211c" stroke-width="2.4"/><path d="M-6 9V-8.5l10 -2v21z" fill="#fffefa" stroke="#17211c" stroke-width="1.8" stroke-linejoin="round"/><circle cx="1" cy="1" r="1.3" fill="#17211c"/></g></g><title>' + esc(h.owner === ME ? 'Eintreten' : 'Hineinspechteln') + '</title>' +
           (h.S < 30 ? '<g transform="translate(' + cx + ' ' + (y + 4) + ')"><path class="stink" d="M-12 0q5 -4 0 -8q-5 -4 0 -8" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/><path class="stink" style="animation-delay:-1.1s" d="M10 -4q5 -4 0 -8q-5 -4 0 -8" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/></g>' : '') +
@@ -338,7 +350,7 @@
   const INKS = ' stroke="#17211c" stroke-linejoin="round" stroke-linecap="round"';
   const anzeige = (mx, y, on, r) => '<circle cx="' + mx + '" cy="' + y + '" r="' + r + '" fill="#fffefa"' + INKS + ' stroke-width="4"/><path d="M' + mx + ' ' + (y - r) + 'a' + r + ' ' + r + ' 0 0 1 0 ' + (2 * r) + 'z" fill="' + (on ? '#b3202a' : '#3d8a55') + '"' + INKS + ' stroke-width="3"/>';
   // Figuren und Dinge aus dem Bildgenerator: Breite geteilt durch Höhe.
-  const FIGB = { frau: 0.66, putzmann: 0.857, putzfrau: 0.579, hausm: 0.555, gast1: 0.407, gast2: 0.417, gast3: 0.421, ruecken: 0.521, drehkreuz: 0.819, horn: 1.055, tonne: 0.646, duft: 1.118, wurst: 1.608, rollen: 1.008, kuebel: 0.462, wickel: 0.958 };
+  const FIGB = { frau: 0.66, putzmann: 0.857, putzfrau: 0.579, hausm: 0.555, gast1: 0.407, gast2: 0.417, gast3: 0.421, ruecken: 0.521, kontrollor: 0.56, arbeiter: 0.924, kuebel48: 0.554, drehkreuz: 0.819, horn: 1.055, tonne: 0.646, duft: 1.118, wurst: 1.608, rollen: 1.008, kuebel: 0.462, wickel: 0.958 };
   const spr = (name, cx, base, hpx, cls, delay) => { const w = Math.round(hpx * FIGB[name]); return '<g transform="translate(' + cx + ' ' + base + ')"><image' + (cls ? ' class="' + cls + '" style="animation-delay:-' + (delay || 0) + 's"' : '') + ' href="img/f-' + name + '.png" x="' + (-w / 2) + '" y="' + (-hpx) + '" width="' + w + '" height="' + hpx + '"/></g>'; };
   // Wo Lautsprecher und Zerstäuber im jeweiligen Raum Platz haben (Mitte unten).
   const ORT = { eisen: { horn: [1480, 300], duft: [1482, 852] }, standard: { horn: [1486, 250], duft: [1405, 518] }, anstalt: { horn: [1500, 232], duft: [1528, 594] }, palais: { horn: [1356, 318], duft: [1552, 603] } };
@@ -370,6 +382,7 @@
     if (has('automat')) hinten += spr('drehkreuz', 400, 866, 236);
     if (has('wickel')) hinten += spr('wickel', 1340, 852, 150);
     if (has('papier')) hinten += spr('rollen', 1445, 852, 122);
+    if (has('kuebel')) hinten += spr('kuebel48', 1232, 858, 176);
     if (has('walzer')) { hinten += spr('horn', O.horn[0], O.horn[1], 150); an += '<g transform="translate(' + (O.horn[0] - 150) + ' ' + (O.horn[1] - 150) + ')" font-family="serif" font-size="56" fill="#17211c"><text class="stink" x="0" y="0">♪</text><text class="stink" style="animation-delay:-1.3s" x="-66" y="-30">♫</text></g>'; }
     if (has('duft')) { hinten += spr('duft', O.duft[0], O.duft[1], eisen ? 84 : 66); an += '<g transform="translate(' + (O.duft[0] + 40) + ' ' + (O.duft[1] - 90) + ')"><circle class="stink" cx="0" cy="0" r="15" fill="#c7b3dd" opacity="0.9"/><circle class="stink" style="animation-delay:-1.1s" cx="38" cy="-26" r="22" fill="#d8c9ea" opacity="0.9"/><circle class="stink" style="animation-delay:-0.5s" cx="-34" cy="-38" r="12" fill="#d8c9ea" opacity="0.9"/></g>'; }
     if (has('messing')) [[R[0][0] + 20, R[0][1] + 40], [R[n - 1][0] + R[n - 1][2] - 10, R[n - 1][1] + 210], [R[n >> 1][0] + 46, R[n >> 1][1] - 70]].forEach((p, i) => { an += '<path class="flacker" style="animation-delay:-' + (i * 0.8) + 's" transform="translate(' + p[0] + ' ' + p[1] + ')" d="M0 -22l5 17l17 5l-17 5l-5 17l-5 -17l-17 -5l17 -5z" fill="#ffe38a" stroke="#b58a2c" stroke-width="2.5" stroke-linejoin="round"/>'; });
@@ -386,7 +399,9 @@
     if (h.putz === 1) hinten += spr('kuebel', 1535, 872, 250);
     if (h.putz >= 2) vorn += spr('frau', 215, 892, 305, 'sway', 0.2);
     if (h.closed <= 0 && ratio >= 0.95) vorn += spr('gast1', 545, 892, 375, 'zw', 0) + spr('gast2', 695, 892, 370, 'zw', 0.2) + spr('gast3', 845, 892, 338, 'zw', 0.4);
-    if (has('standl')) vorn += spr('wurst', 990, 886, 82);
+    if (h.rein === state.week) vorn += spr('arbeiter', 1050, 894, 396, 'sway', 0.3);
+    if (h.insp === state.week - 1 || h.closed > 0) vorn += spr('kontrollor', 925, 894, 392, 'sway', 0.5);
+    if (has('standl')) vorn += spr('wurst', 1010, 888, 82);
     if (h.putz >= 4) vorn += spr('putzfrau', 1105, 892, 372, 'sway', 0.9);
     if (h.putz >= 3) vorn += spr('putzmann', 1270, 892, 335, 'sway', 0.6);
     if (has('hausm')) vorn += spr('hausm', 1522, 892, 388, 'sway', 0.1);
@@ -428,7 +443,7 @@
     const dazu = [];
     if (!eisen && !on) { dazu.push(HK.has(h, 'papier') ? 'dreilagiges Flauschpapier' : 'Schmirgelpapier, einlagig'); if (HK.has(h, 'heizung')) dazu.push('die Brille ist vorgewärmt'); if (HK.has(h, 'messing')) dazu.push('Spülung aus Messing'); }
     let html = '<div class="rules"><div class="hhead">' + face(h.owner, 40) + '<h2 style="font-size:34px">' + esc(t.name) + '</h2><span class="where">' + esc(bz(h.d)) + ' · ' + esc(site(h.d, h.slot)) + (h.slot === 0 ? ' (Bestlage)' : '') + ' · ' + esc(o.name) + '</span></div>' +
-      innen(h, ratio) + '<p class="note tipp">Tipp auf eine ' + (eisen ? 'Muschel' : 'Tür') + ', dann schaust du genau dort hinein.</p>' +
+      innen(h, ratio) + (h.closed > 0 ? '<p class="status amt">Amtlich gesperrt. Der Kontrollor der MA 48 passt auf, dass keiner hineingeht.</p>' : h.insp === state.week - 1 ? '<p class="status amt">Der Kontrollor der MA 48 war gerade da' + (h.inspRes === 'gold' ? ' und hat den Goldenen Häuslschlüssel dagelassen. Gern hat er es nicht getan.' : h.inspRes === 'strafe' ? ' und hat 800 € Strafe dagelassen. Die Nase hält er sich immer noch zu.' : ' und hat nichts gefunden. Er wirkt enttäuscht.') + '</p>' : h.rein === state.week ? '<p class="status amt">Die 48er sind da und kärchern. Heute glänzt es.</p>' : '') + '<p class="note tipp">Tipp auf eine ' + (eisen ? 'Muschel' : 'Tür') + ', dann schaust du genau dort hinein.</p>' +
       '<div class="nahrow">' + nah(h, i, on) + '<div class="nahtxt"><h4>' + wort + ' ' + (i + 1) + ' von ' + K.n + '</h4>' +
       '<p><b>' + (on ? 'Besetzt.' : 'Frei, ' + cleanWord(dk) + '.') + '</b> ' + (on ? 'Da schaut man nicht hinein. Man hört nur, dass es jemandem ernst ist.' : dk >= 85 ? 'Hier könnte man vom Boden essen. Soll man aber nicht.' : dk >= 65 ? 'Passt schon. Hinsetzen kann man sich.' : dk >= 45 ? 'Na ja. Mit Papier auf der Brille geht es.' : dk >= 25 ? 'Hier hockt sich nur hin, wer wirklich muss.' : 'Pfui Teufel. Da geht nicht einmal die Taube hinein.') + '</p>' +
       (dazu.length ? '<p class="note">' + esc(dazu.join(' · ')) + '</p>' : '') +
@@ -446,6 +461,7 @@
         html += '<div class="opt"><span class="t">' + esc(HK.AUS[k].name) + '</span><span class="d">' + esc(HK.AUS[k].desc) + '</span><button class="btn small green" data-act="aus" data-h="' + h.id + '" data-k="' + k + '" data-fk="ia' + k + '"' + (ok ? '' : ' disabled') + '>' + eur(HK.ausCost(h, k)) + '</button></div>';
       });
       html += '</div><p class="note">Ausbauten: ' + h.aus.length + ' von ' + t.slots + '. Jeder braucht einen Amtsweg.' + (full ? ' Mehr passt nicht hinein, erst umbauen.' : '') + '</p><div class="row">' +
+        '<button class="btn small orange" data-act="rein48" data-h="' + h.id + '" data-fk="i48"' + (h.rein === state.week ? ' disabled' : '') + '>48er rufen ' + eur(HK.cost48(h)) + '</button>' +
         (reno > 0 ? '<button class="btn small" data-act="reno" data-h="' + h.id + '" data-fk="irn">Renovieren ' + eur(reno) + '</button>' : '') +
         (um != null ? '<button class="btn small" data-act="umbau" data-h="' + h.id + '" data-fk="ium"' + (HK.typeOk(state, p, nt) ? '' : ' disabled') + '>Umbau: ' + esc(HK.TYPES[nt].name) + ' ' + eur(um) + (HK.typeOk(state, p, nt) ? '' : ' (erst als ' + esc(HK.RANKS[HK.TYPES[nt].rank].name) + ')') + '</button>' : '') + '</div>';
     } else html += '<p class="note">Du spechtelst beim Fenster hinein. Was die Konkurrenz eingebaut hat, siehst du nur von hier.</p>';
@@ -488,6 +504,7 @@
       '<button class="btn small green" data-act="innen" data-h="' + h.id + '" data-fk="in' + h.id + '">Eintreten</button>' +
       '<button class="btn small" data-act="buch" data-h="' + h.id + '" data-fk="bu' + h.id + '">Buchhalter fragen</button>' +
       '<button class="btn small" data-act="toggle" data-h="' + h.id + '" data-fk="tg' + h.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">Ausbauen (' + h.aus.length + '/' + t.slots + ')</button>' +
+      '<button class="btn small orange" data-act="rein48" data-h="' + h.id + '" data-fk="r48' + h.id + '"' + (h.rein === state.week ? ' disabled' : '') + '>48er rufen ' + eur(HK.cost48(h)) + '</button>' +
       (reno > 0 ? '<button class="btn small" data-act="reno" data-h="' + h.id + '" data-fk="rn' + h.id + '">Renovieren ' + eur(reno) + '</button>' : '') +
       (um != null ? '<button class="btn small" data-act="umbau" data-h="' + h.id + '" data-fk="um' + h.id + '"' + (HK.typeOk(state, p, nt) ? '' : ' disabled') + '>Umbau: ' + esc(HK.TYPES[nt].name) + ' ' + eur(um) + (HK.typeOk(state, p, nt) ? '' : ' (erst als ' + esc(HK.RANKS[HK.TYPES[nt].rank].name) + ')') + '</button>' : '') +
       '<button class="btn small red" data-act="sell" data-h="' + h.id + '">Verkaufen ' + eur(HK.sellValue(h)) + '</button>' +
@@ -526,6 +543,7 @@
     const se = ctx.season, prof = HK.PROFILES[d.prof];
     let h = '<div class="sec"><div class="tafel fr">' + esc(bz(d.id)) + '</div><p class="eigen">' + esc(d.eigen) + '</p>' +
       (evs.length ? '<div class="row">' + evs.map(e => '<span class="evtag">★ ' + esc(e.def.t) + '</span>').join('') + '</div>' : '') + '</div>';
+    if (amtHier(d.id)) h += '<p class="status amt" role="status"><b>Die MA 48 hat sich angesagt.</b> Am Ende dieser Woche wird hier jedes Häusl beschnüffelt. Unter 40 Sauberkeit setzt es 800 € Strafe, unter 20 wird zugesperrt.</p>';
     h += '<div class="sec"><h3>Stellplätze</h3>' + kulisse(d) + '<p class="note">Der Bezirk von schräg oben. Tipp auf ein Häusl und du stehst drinnen. Tipp auf einen freien Bauplatz, um genau dort zu bauen.</p></div>';
     h += '<div class="sec"><div class="facts">' +
       '<div class="fact"><span class="k">Laufkundschaft</span><span class="v">' + num(d.traffic * ctx.dem[d.id]) + ' <small>diese Woche</small></span></div>' +
@@ -682,7 +700,7 @@
       '<b>Amtswege.</b> Bauen, Umbauen, Ausbauen, Plakatieren und Schmäh kosten je einen Amtsweg. Drei gibt es pro Woche, mit höherem Rang mehr. Eintritt, Putzdienst, Renovieren und Kredit gehen immer.',
       '<b>Gäste.</b> Die vollen Blasen eines Bezirks verteilen sich auf alle Häusln dort. Sauber, gepflegt und bequem zieht an, ein frecher Eintritt schreckt ab. Ein Teil rennt immer ins Wirtshaus.',
       '<b>Sauberkeit und Zustand.</b> Jeder Gast macht Dreck, der Putzdienst macht ihn weg. Der Zustand bröckelt langsam und lässt sich jederzeit herrichten. Unter 50 platzt gern einmal ein Rohr.',
-      '<b>Ansehen.</b> Zufriedene Gäste bringen Ansehen, in den noblen Bezirken mehr. Ein Saustall kostet Ansehen. Die MA 48 schnüffelt jede Woche irgendwo herum: Es gibt den Goldenen Häuslschlüssel oder eine saftige Strafe.',
+      '<b>Ansehen.</b> Zufriedene Gäste bringen Ansehen, in den noblen Bezirken mehr. Ein Saustall kostet Ansehen. Die MA 48 kündigt im Häuslblatt an, in welchem Bezirk sie kommende Woche jedes Häusl beschnüffelt, und macht daneben Stichproben: Es gibt den Goldenen Häuslschlüssel oder eine saftige Strafe. Wem es pressiert, der ruft die 48er zur Grundreinigung, dann blitzt es sofort.',
       '<b>Jahreszeiten und Feste.</b> Der Prater lebt im Sommer, der Heurige im Herbst, die Innenstadt vom Punsch. Das Häuslblatt kündigt Feste eine Woche vorher an. Wer dann Platz und Personal hat, verdient sich deppert.',
       '<b>Schmäh.</b> Der Konkurrenz kannst du Tauben vors Häusl füttern, das Rohr verstopfen oder die Gasse aufgraben lassen. Das geht nicht immer gut, und wer erwischt wird, zahlt doppelt und steht da wie ein Trottel.',
       '<b>Speichern.</b> Der Spielstand bleibt in diesem Browser gespeichert und geht nach jedem Handgriff automatisch mit.'];
@@ -753,6 +771,7 @@
     aus(el) { say(HK.ausbau(state, ME, +el.dataset.h, el.dataset.k)); },
     umbau(el) { say(HK.umbau(state, ME, +el.dataset.h)); },
     reno(el) { say(HK.renovate(state, ME, +el.dataset.h)); },
+    rein48(el) { say(HK.rufe48(state, ME, +el.dataset.h)); },
     sell(el) { const id = +el.dataset.h; if (ui.confirmSell === id) { say(HK.sell(state, ME, id)); ui.confirmSell = null; } else { ui.confirmSell = id; ui.status = 'Wirklich verscherbeln? Noch ein Klick auf „Verkaufen“, und das Häusl ist weg.'; ui.bad = true; } },
     ad(el) { say(HK.werbung(state, ME, +el.dataset.d)); },
     loan(el) { say(HK.loan(state, ME, +el.dataset.x)); },

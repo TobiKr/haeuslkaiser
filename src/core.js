@@ -86,7 +86,7 @@ const HK = (() => {
     { name: 'Putzbrigade rund um die Uhr', cost: 800, power: 200 }
   ];
 
-  const AUS_KEYS = ['papier', 'duft', 'heizung', 'walzer', 'wickel', 'spar', 'automat', 'standl', 'messing', 'hausm'];
+  const AUS_KEYS = ['papier', 'duft', 'heizung', 'walzer', 'wickel', 'spar', 'automat', 'standl', 'kuebel', 'messing', 'hausm'];
   const AUS = {
     papier: { name: 'Dreilagiges Flauschpapier', cost: 400, desc: 'Komfort +6. Schluss mit dem Schmirgelpapier, dafür kostet das Material mehr.' },
     duft: { name: 'Fliederduft-Zerstäuber', cost: 600, desc: 'Komfort +5 und 15 % weniger Dreck. Überdeckt, was nicht zu überdecken ist.' },
@@ -97,6 +97,7 @@ const HK = (() => {
     automat: { name: 'Münz-Drehkreuz', cost: 1800, desc: 'Ohne Häuslfrau brunzen 12 % der Gäste gratis. Das Drehkreuz macht mit den Schwarzbrunzern Schluss.' },
     standl: { name: 'Würstelstand nebenan', cost: 3000, desc: 'Zulauf +15 %, 12 Cent Nebeneinnahme pro Gast, aber 20 % mehr Sauerei. Die Käsekrainer kommt verlässlich retour.' },
     messing: { name: 'Messingarmaturen und Marmor', cost: 4500, desc: 'Komfort +14, Ansehen +15 %. Nur in Bedürfnisanstalt und Palais. Geschissen wird gleich, aber schöner.' },
+    kuebel: { name: 'Oranger Mistkübel von der MA 48', cost: 350, desc: 'Ein Fünftel weniger Dreck. Getroffen wird er selten, aber die Richtung stimmt.' },
     hausm: { name: 'Hausmeister mit Besen', cost: 900, weekly: 110, desc: 'Kostet 110 € pro Woche. Der Zustand hält doppelt so lang, und wer dir einen Schmäh spielen will, kriegt meistens den Besen ins Kreuz.' }
   };
 
@@ -347,7 +348,7 @@ const HK = (() => {
     let ans = (qf - 0.6) * Math.sqrt(cust) * d.prest * ANS_K;
     if (ans < 0) ans *= 1.5;
     else { if (has(h, 'messing')) ans *= 1.15; if (h.type === 'palais') ans *= 1.4; }
-    const dirt = cust * d.dirt * ctx.dirt[h.d] * (has(h, 'duft') ? 0.85 : 1) * (has(h, 'standl') ? 1.2 : 1) / 16;
+    const dirt = cust * d.dirt * ctx.dirt[h.d] * (has(h, 'duft') ? 0.85 : 1) * (has(h, 'kuebel') ? 0.8 : 1) * (has(h, 'standl') ? 1.2 : 1) / 16;
     const Send = clamp(h.S - dirt + PUTZ[h.putz].power, 0, 100);
     const Zend = clamp(h.Z - (1.5 + cust / 600) * (has(h, 'hausm') ? 0.5 : 1), 0, 100);
     return { cust, cap: t.cap, qf, eintritt, tips, neben, rev: eintritt + tips + neben, c, cost, profit: eintritt + tips + neben - cost, ans, Send, Zend, schwund };
@@ -428,6 +429,18 @@ const HK = (() => {
     if (e) return fail(e);
     p.cash -= cost; p.apUsed++; h.type = nt; h.Z = 100; h.S = Math.max(h.S, 80);
     return { ok: true, cost, msg: 'Umbau fertig, jetzt steht dort: ' + TYPES[nt].name + '. ' + money(cost) + ' hingeblättert.' };
+  }
+  // Grundreinigung: Die 48er rücken an und machen einmal alles blitzblank.
+  const cost48 = h => Math.round(380 * D(h.d).bm / 10) * 10;
+  function rufe48(s, pid, hId) {
+    const p = P(s, pid), h = s.haeusl.find(x => x.id === hId);
+    if (!h || h.owner !== pid) return fail('Das geht nicht.');
+    if (h.rein === s.week) return fail('Die 48er waren diese Woche schon da. Öfter kommen sie nicht, auch nicht für dich.');
+    if (h.S >= 95) return fail('Da blitzt eh alles. Die 48er lachen dich aus und fahren wieder.');
+    const cost = cost48(h), e = needAp(s, p) || needCash(p, cost);
+    if (e) return fail(e);
+    p.cash -= cost; p.apUsed++; h.S = 100; h.rein = s.week;
+    return { ok: true, cost, msg: 'Die 48er rücken in Orange an und kärchern alles nieder. ' + money(cost) + ' hingeblättert, dafür kannst du jetzt vom Boden essen.' };
   }
   function renovate(s, pid, hId) {
     const p = P(s, pid), h = s.haeusl.find(x => x.id === hId);
@@ -572,6 +585,10 @@ const HK = (() => {
     }
     retune();
 
+    for (const h of mine()) {
+      const droht = s.amt && s.amt.week === s.week && s.amt.d === h.d;
+      if (h.closed <= 0 && h.rein !== s.week && (droht ? h.S < 45 : h.S < 22) && apLeft(s, p) + dif.ap > 0) { const c = cost48(h); if (c <= budget() && pay(c)) rufe48(s, p.id, h.id); }
+    }
     let ap = apLeft(s, p) + dif.ap, guard = 0, didSchmaeh = false;
     while (ap > 0 && guard++ < 8) {
       const opts = [];
@@ -717,25 +734,38 @@ const HK = (() => {
     s.ads.forEach(a => { a.weeks--; });
     s.ads = s.ads.filter(a => a.weeks > 0);
 
-    // Kontrolle der MA 48
+    // Kontrolle der MA 48: Schwerpunkt im angekündigten Bezirk, dazu Stichproben
     if (s.haeusl.length) {
-      const n = 1 + (s.haeusl.length > 8 ? 1 : 0) + (s.haeusl.length > 20 ? 1 : 0);
-      const pool = s.haeusl.slice();
-      for (let i = 0; i < n && pool.length; i++) {
-        const h = pool.splice(Math.floor(rng(s) * pool.length), 1)[0];
+      const pruefe = h => {
         const p = P(s, h.owner), d = D(h.d);
+        h.insp = week; h.inspRes = 'ok';
         if (h.S >= 75 && h.Z >= 60) {
           if (h.plak <= 0) {
-            p.ans += 12; h.plak = 6;
+            p.ans += 12; h.plak = 6; h.inspRes = 'gold';
             rep.items.push({ cat: 'amt', who: [h.owner], text: 'Die MA 48 schnüffelt im Häusl von ' + p.short + ' in ' + d.name + ' herum, findet zu ihrem Leidwesen nichts und rückt den Goldenen Häuslschlüssel heraus.' });
           }
         } else if (h.S < 20) {
-          p.cash -= 800; p.ans -= 14; h.closed = 1; rep.fin[h.owner].sonst += 800;
+          p.cash -= 800; p.ans -= 14; h.closed = 1; h.inspRes = 'zu'; rep.fin[h.owner].sonst += 800;
           rep.items.push({ cat: 'amt', who: [h.owner], text: 'Die MA 48 sperrt das Häusl von ' + p.short + ' in ' + d.name + ' für eine Woche zu. „Ein Saustall, bitte schön“, steht im Bescheid.' });
         } else if (h.S < 40) {
-          p.cash -= 800; p.ans -= 10; rep.fin[h.owner].sonst += 800;
+          p.cash -= 800; p.ans -= 10; h.inspRes = 'strafe'; rep.fin[h.owner].sonst += 800;
           rep.items.push({ cat: 'amt', who: [h.owner], text: 'Der MA 48 graust es in ' + d.name + ': 800 € Strafe für ' + p.short + '. Einspruch zwecklos, Stempel drauf.' });
         }
+      };
+      const schwer = s.amt && s.amt.week === week ? s.haeusl.filter(h => h.d === s.amt.d) : [];
+      schwer.forEach(pruefe);
+      const n = (schwer.length ? 0 : 1) + (s.haeusl.length > 8 ? 1 : 0) + (s.haeusl.length > 20 ? 1 : 0);
+      const pool = s.haeusl.filter(h => schwer.indexOf(h) < 0);
+      for (let i = 0; i < n && pool.length; i++) pruefe(pool.splice(Math.floor(rng(s) * pool.length), 1)[0]);
+    }
+    // Die MA 48 kündigt an, wo sie nächste Woche jedes Häusl beschnüffelt
+    s.amt = null;
+    if (week < s.length) {
+      const mit = DISTRICTS.filter(d => s.haeusl.some(h => h.d === d.id));
+      if (mit.length) {
+        const d = mit[Math.floor(rng(s) * mit.length)];
+        s.amt = { d: d.id, week: week + 1 };
+        rep.items.unshift({ cat: 'amt', who: s.haeusl.filter(h => h.d === d.id).map(h => h.owner), text: 'Die MA 48 kündigt eine Schwerpunktkontrolle an: Kommende Woche wird in ' + d.name + ' jedes Häusl beschnüffelt. Wer vorher nicht putzt, zahlt.' });
       }
     }
 
@@ -856,7 +886,7 @@ const HK = (() => {
   return {
     SEASONS, PROFILES, DISTRICTS, D, TYPES, TYPE_ORDER, PUTZ, AUS, AUS_KEYS, SCHMAEH, SCHMAEH_KEYS, RANKS, PERSONAS, DIFF, AD_COST,
     newGame, endWeek, migrate, freeSlots, BEST, weekCtx, seasonOf, estimate, districtDemand, qual, komfort,
-    build, ausbau, umbau, renovate, sell, setPrice, setPutz, werbung, loan, schmaeh,
+    build, ausbau, umbau, renovate, rufe48, cost48, sell, setPrice, setPutz, werbung, loan, schmaeh,
     buildCost, ausCost, ausOk, renoCost, sellValue, umbauCost, typeOk, defaultPrice,
     pachtOf, points, netWorth, assets, creditLimit, apMax, apLeft, adActive, invested, own, ranking, has, aiTurn, rankIdx
   };
