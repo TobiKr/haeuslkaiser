@@ -423,6 +423,64 @@ table { font-size: 14.5px; }
 .btn.orange { background: #f08a1c; color: var(--ink); }
 .btn.orange:disabled { background: #e9dcc8; }
 
+/* ---------- Handy ---------- */
+.kurz, .nurmob { display: none; }
+.innenwrap { border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px; }
+button, .tab, .plot, .kab, .tuer, .bz { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 640px) {
+  .lang { display: none; }
+  .kurz { display: inline; }
+  .nurmob { display: revert; }
+  /* Kopfleiste: eine Zeile, die Knöpfe wandern nach unten in Daumennähe */
+  .bar { padding: 6px 10px; gap: 6px 10px; flex-wrap: nowrap; }
+  .bar::after { height: 8px; }
+  .bar:has(.stats) .brandtxt { display: none; }
+  .nn { width: 34px; height: 34px; font-size: 14px; }
+  .stats { flex: 1; flex-wrap: nowrap; justify-content: space-between; gap: 4px 10px; min-width: 0; }
+  .stat .k { font-size: 9.5px; letter-spacing: 0.06em; }
+  .stat .v { font-size: 15px; }
+  .stat .v small { font-size: 11px; }
+  .stat .v small:not(.kurz) { display: none; }
+  .stats { overflow: hidden; }
+  .stat { flex: 0 1 auto; }
+  .pip { width: 13px; height: 13px; }
+  .pips { gap: 3px; }
+  .barbtns { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; flex-wrap: nowrap; gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--ink); box-shadow: 0 -4px 0 rgba(23, 33, 28, 0.12); }
+  .barbtns { gap: 5px; }
+  .barbtns .btn.small { flex: none; min-width: 44px; padding: 4px 7px; font-size: 15px; }
+  .barbtns .btn.gold { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; padding: 6px 8px; gap: 6px; }
+  .game { padding: 20px 8px 96px; gap: 14px; }
+  .spruch { display: none; }
+  .legend { font-size: 12.5px; gap: 4px 12px; }
+  .panel { scroll-margin-top: 62px; }
+  .pane { padding: 12px 10px; gap: 14px; }
+  .hcard { padding: 10px; }
+  /* Tippziele */
+  .btn, .btn.small { min-height: 42px; }
+  .btn.small { padding: 6px 12px; font-size: 16.5px; }
+  .row { gap: 8px; }
+  .tab { padding: 13px 4px; font-size: 17px; }
+  .stepper button { width: 46px; min-height: 42px; }
+  .stepper output { min-width: 78px; padding: 9px 6px; }
+  select, input[type="text"] { min-height: 42px; font-size: 16px; }
+  .linkish { min-height: 36px; }
+  .bzwahl { display: flex; }
+  .bzwahl select { width: 100%; }
+  /* Blätter füllen den Bildschirm, der Schließen-Knopf bleibt unten stehen */
+  .overlay { padding: 0; }
+  .sheet { min-height: 100%; width: 100%; border-width: 0; border-radius: 0; box-shadow: none; padding: 18px 12px 0; display: flex; flex-direction: column; }
+  .sheet > * { flex: none; }
+  .sheet > .rules, .sheet > div { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .sheet .foot { position: sticky; bottom: 0; z-index: 2; margin: auto -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--news); border-top: 2px solid var(--ink); }
+  .sheet .foot .btn { flex: 1; }
+  /* Innenansicht: größer, seitlich wischbar */
+  .innenwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border: 2px solid var(--ink); box-shadow: 3px 4px 0 rgba(23, 33, 28, 0.18); }
+  .innenwrap .innen { width: 172%; max-width: none; border-radius: 0; box-shadow: none; }
+  .note.wisch { margin: 4px 0 0; }
+  .note.tipp { margin: 2px 0 10px; }
+  .nah { max-width: 240px; margin: 0 auto; }
+}
+
 </style>
 </head>
 <body>
@@ -1474,6 +1532,9 @@ if (typeof module !== 'undefined') module.exports = HK;
     svg.innerHTML = h;
     MAP.paths = g.paths;
   }
+  // Handybreite: größere Schilder im Bezirksbild, Kopfleiste kompakt, Knöpfe unten.
+  const ENG = window.matchMedia('(max-width: 640px)');
+  const eng = () => ENG.matches;
   // Hat die MA 48 für diese Woche eine Schwerpunktkontrolle in diesem Bezirk angekündigt?
   const amtHier = dId => !!(state && state.amt && state.amt.d === dId && state.amt.week === state.week);
   function mix(t) {
@@ -1513,15 +1574,16 @@ if (typeof module !== 'undefined') module.exports = HK;
     const wk = Math.min(state.week, state.length);
     el.innerHTML =
       '<div class="stats">' +
-      '<div class="stat"><span class="k">Woche</span><span class="v">' + wk + ' <small>von ' + state.length + ' · ' + HK.SEASONS[HK.seasonOf(state, wk)] + '</small></span></div>' +
+      '<div class="stat"><span class="k">Woche</span><span class="v">' + wk + ' <small class="lang">von ' + state.length + ' · ' + HK.SEASONS[HK.seasonOf(state, wk)] + '</small><small class="kurz">/' + state.length + '</small></span></div>' +
       '<div class="stat"><span class="k">Kassa</span><span class="v' + (p.cash < 0 ? ' neg' : '') + '">' + eur(p.cash) + (p.debt > 0 ? ' <small>Kredit ' + eur(p.debt) + '</small>' : '') + '</span></div>' +
-      '<div class="stat"><span class="k">Kaiserpunkte</span><span class="v">' + num(HK.points(state, p)) + ' <small>' + esc(HK.RANKS[p.rank].name) + '</small></span></div>' +
+      '<div class="stat"><span class="k"><span class="lang">Kaiserpunkte</span><span class="kurz">Punkte</span></span><span class="v">' + num(HK.points(state, p)) + ' <small class="lang">' + esc(HK.RANKS[p.rank].name) + '</small></span></div>' +
       '<div class="stat"><span class="k">Amtswege</span><span class="v"><span class="pips" role="img" aria-label="' + left + ' von ' + ap + ' Amtswegen frei">' + pips + '</span></span></div>' +
       '</div><div class="barbtns">' +
-      '<button class="btn plain small" data-act="paper">Häuslblatt</button>' +
-      '<button class="btn plain small" data-act="rules">Hausordnung</button>' +
-      '<button class="btn plain small" data-act="askNew">Neue Partie</button>' +
-      (state.over ? '<button class="btn gold" data-act="final">Zur Krönung</button>' : '<button class="btn gold flushbtn" data-act="endweek" data-fk="endweek"><svg class="ico" viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v9" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 1.4" fill="none"/><path d="M3.2 9h5.6l1.4 8H1.8z" fill="currentColor"/></svg>Woche runterspülen</button>') +
+      '<button class="btn plain small nurmob" data-act="karte">Karte</button>' +
+      '<button class="btn plain small" data-act="paper"><span class="lang">Häuslblatt</span><span class="kurz">Blatt</span></button>' +
+      '<button class="btn plain small" data-act="rules"><span class="lang">Hausordnung</span><span class="kurz">Regeln</span></button>' +
+      '<button class="btn plain small" data-act="askNew"><span class="lang">Neue Partie</span><span class="kurz">Neu</span></button>' +
+      (state.over ? '<button class="btn gold" data-act="final">Zur Krönung</button>' : '<button class="btn gold flushbtn" data-act="endweek" data-fk="endweek"><svg class="ico" viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v9" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 1.4" fill="none"/><path d="M3.2 9h5.6l1.4 8H1.8z" fill="currentColor"/></svg><span class="lang">Woche runterspülen</span><span class="kurz">Woche spülen</span></button>') +
       '</div>';
   }
 
@@ -1643,17 +1705,17 @@ if (typeof module !== 'undefined') module.exports = HK;
     let s = '<svg class="kulisse" viewBox="0 0 640 640" role="group" aria-label="' + esc(d.name) + ' von schräg oben mit ' + n + (n === 1 ? ' Stellplatz' : ' Stellplätzen') + '">';
     s += '<image href="img/iso' + d.id + '.jpg" width="640" height="640" preserveAspectRatio="xMidYMid slice"/>';
     let oben = '';
+    const K = eng() ? 1.55 : 1, tafeln = [];
     if (amtHier(d.id)) {
       // Das Müllauto parkt in der Ecke, die am weitesten von allen Bauplätzen weg ist.
       const ecke = [[96, 566], [544, 566], [96, 110], [544, 110]].map(e => [e, Math.min.apply(null, Array.from({ length: n }, (_, i) => Math.hypot(at(i)[0] * 640 - e[0], at(i)[1] * 640 - e[1])))]).sort((x, y) => y[1] - x[1])[0][0];
       s += '<image href="img/f-muellauto.png" x="' + (ecke[0] - 62) + '" y="' + (ecke[1] - 58) + '" width="124" height="109"/>';
-      oben += '<g transform="rotate(-3 ' + ecke[0] + ' ' + (ecke[1] - 70) + ')"><rect x="' + (ecke[0] - 66) + '" y="' + (ecke[1] - 84) + '" width="132" height="24" rx="5" fill="#f08a1c" stroke="#17211c" stroke-width="1.8"/><text x="' + ecke[0] + '" y="' + (ecke[1] - 67) + '" font-size="13" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">MA 48 kontrolliert</text></g>';
+      oben += '<g transform="translate(' + ecke[0] + ' ' + (ecke[1] - 72) + ') scale(' + K + ') translate(' + (-ecke[0]) + ' ' + (72 - ecke[1]) + ') rotate(-3 ' + ecke[0] + ' ' + (ecke[1] - 70) + ')"><rect x="' + (ecke[0] - 66) + '" y="' + (ecke[1] - 84) + '" width="132" height="24" rx="5" fill="#f08a1c" stroke="#17211c" stroke-width="1.8"/><text x="' + ecke[0] + '" y="' + (ecke[1] - 67) + '" font-size="13" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">MA 48 kontrolliert</text></g>';
     }
     // Hinten zuerst zeichnen, damit vordere Häusln die hinteren verdecken.
     Array.from({ length: n }, (_, i) => i).sort((x, y) => at(x)[1] - at(y)[1]).forEach(i => {
       const p = at(i), cx = Math.round(p[0] * 640), cy = Math.round(p[1] * 640), pw = p[2] * 640;
       const h = list.find(x => x.slot === i), name = site(d.id, i), best = i === 0;
-      const klemm = (x, w) => Math.round(Math.max(w / 2 + 6, Math.min(634 - w / 2, x)));
       if (h) {
         const o = state.players[h.owner], F = FIGUR[h.type] || FIGUR.standard;
         const fh = Math.round(Math.max(104, Math.min(172, pw * 0.88)) * F[1]), fw = Math.round(fh * F[0]), x = Math.round(cx - fw / 2), y = Math.round(cy - fh * F[2]);
@@ -1663,20 +1725,34 @@ if (typeof module !== 'undefined') module.exports = HK;
           (h.rein === state.week ? '<image href="img/f-muellauto.png" x="' + Math.round(cx - fw * 0.5 - 70) + '" y="' + Math.round(cy - 52) + '" width="88" height="77"/>' : '') +
           '<image href="img/iso-' + h.type + '.png" x="' + x + '" y="' + y + '" width="' + fw + '" height="' + fh + '"/>' +
           (HK.has(h, 'kuebel') ? '<image href="img/f-kuebel48.png" x="' + Math.round(cx + fw * 0.3) + '" y="' + Math.round(cy + fh * (1 - F[2]) - 38) + '" width="23" height="42"/>' : '') +
-          (h.insp === state.week - 1 ? '<g transform="translate(' + Math.round(cx + fw * 0.36) + ' ' + (y + 10) + ')"><circle r="12" fill="#f08a1c" stroke="#17211c" stroke-width="2"/><text y="5" font-size="15" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">' + (h.inspRes === 'zu' || h.inspRes === 'strafe' ? '!' : '✓') + '</text><title>' + (h.inspRes === 'gold' ? 'Kontrolle bestanden, Goldener Häuslschlüssel' : h.inspRes === 'zu' ? 'Von der MA 48 zugesperrt' : h.inspRes === 'strafe' ? 'Strafe von der MA 48' : 'Von der MA 48 kontrolliert, nichts gefunden') + '</title></g>' : '') +
+          (h.insp === state.week - 1 ? '<g transform="translate(' + Math.round(cx + fw * 0.36) + ' ' + (y + 10) + ') scale(' + K + ')"><circle r="12" fill="#f08a1c" stroke="#17211c" stroke-width="2"/><text y="5" font-size="15" font-family="Barlow, sans-serif" font-weight="700" text-anchor="middle" fill="#17211c">' + (h.inspRes === 'zu' || h.inspRes === 'strafe' ? '!' : '✓') + '</text><title>' + (h.inspRes === 'gold' ? 'Kontrolle bestanden, Goldener Häuslschlüssel' : h.inspRes === 'zu' ? 'Von der MA 48 zugesperrt' : h.inspRes === 'strafe' ? 'Strafe von der MA 48' : 'Von der MA 48 kontrolliert, nichts gefunden') + '</title></g>' : '') +
           '<path d="M' + fx + ' ' + (cy + 6) + 'V' + (cy - 50) + '" stroke="#17211c" stroke-width="3" stroke-linecap="round"/><path d="M' + (fx + 1) + ' ' + (cy - 49) + 'h26l-6 8l6 8h-26z" fill="' + COLORS[h.owner] + '" stroke="#17211c" stroke-width="1.8" stroke-linejoin="round"/>' +
-          '<g transform="translate(' + Math.round(cx - fw * 0.42) + ' ' + Math.round(cy + fh * (1 - F[2]) - 6) + ')"><g class="tuerknopf"><circle r="15" fill="#e8b83f" stroke="#17211c" stroke-width="2.4"/><path d="M-6 9V-8.5l10 -2v21z" fill="#fffefa" stroke="#17211c" stroke-width="1.8" stroke-linejoin="round"/><circle cx="1" cy="1" r="1.3" fill="#17211c"/></g></g><title>' + esc(h.owner === ME ? 'Eintreten' : 'Hineinspechteln') + '</title>' +
+          '<g transform="translate(' + Math.round(cx - fw * 0.42) + ' ' + Math.round(cy + fh * (1 - F[2]) - 6) + ') scale(' + (K > 1 ? 1.4 : 1) + ')"><g class="tuerknopf"><circle r="15" fill="#e8b83f" stroke="#17211c" stroke-width="2.4"/><path d="M-6 9V-8.5l10 -2v21z" fill="#fffefa" stroke="#17211c" stroke-width="1.8" stroke-linejoin="round"/><circle cx="1" cy="1" r="1.3" fill="#17211c"/></g></g><title>' + esc(h.owner === ME ? 'Eintreten' : 'Hineinspechteln') + '</title>' +
           (h.S < 30 ? '<g transform="translate(' + cx + ' ' + (y + 4) + ')"><path class="stink" d="M-12 0q5 -4 0 -8q-5 -4 0 -8" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/><path class="stink" style="animation-delay:-1.1s" d="M10 -4q5 -4 0 -8q-5 -4 0 -8" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/></g>' : '') +
           (h.closed > 0 ? '<g transform="rotate(-10 ' + cx + ' ' + (cy - fh * 0.35) + ')"><rect x="' + (cx - 58) + '" y="' + Math.round(cy - fh * 0.35 - 10) + '" width="116" height="20" fill="#e8b83f" stroke="#17211c" stroke-width="1.8"/><text x="' + cx + '" y="' + Math.round(cy - fh * 0.35 + 5) + '" font-size="13" letter-spacing="2"' + TXT + '>GESPERRT</text></g>' : '') + '</g>';
-        oben += '<g class="plot"' + act + ' aria-hidden="true">' + schild(klemm(cx, schildW(name, sub)), Math.max(20, y - 26), name, sub) + '</g>';
+        tafeln.push({ act, cx, y: y - 5 - 21 * K, name, sub });
       } else {
         const on = ui.site === i, act = ' data-act="bauplatz" data-d="' + d.id + '" data-slot="' + i + '"', sub = best ? 'frei · Bestlage' : 'frei';
-        const rx = Math.round(pw * 0.4), ry = Math.round(pw * 0.24), sy = Math.max(20, cy - 52);
+        const rx = Math.round(pw * 0.4), ry = Math.round(pw * 0.24);
         s += '<g class="plot"' + act + ' tabindex="0" role="button" aria-label="Freier Stellplatz ' + esc(name) + (best ? ', Bestlage' : '') + ', hier bauen">' +
           '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + (on ? '#e8b83f' : '#fffefa') + '" fill-opacity="' + (on ? 0.38 : 0.01) + '" stroke="' + (on ? '#e8b83f' : '#fffefa') + '" stroke-width="' + (on ? 5 : 3) + '" stroke-dasharray="9 7" stroke-linecap="round"/>' +
-          '<path d="M' + cx + ' ' + (cy + 4) + 'V' + (sy + 20) + '" stroke="#17211c" stroke-width="3.4" stroke-linecap="round"/></g>';
-        oben += '<g class="plot"' + act + ' aria-hidden="true">' + schild(klemm(cx, schildW(name, sub)), sy, name, sub) + '</g>';
+          '</g>';
+        tafeln.push({ act, cx, y: cy - 31 - 21 * K, name, sub, stab: cy + 4 });
       }
+    });
+    // Schilder setzen: im Bild halten und übereinander stapeln, wo sie sich sonst überdecken würden.
+    const gesetzt = [];
+    tafeln.sort((a, b) => a.y - b.y).forEach(t => {
+      const w = schildW(t.name, t.sub) * K, hh = 36 * K, x = Math.max(w / 2 + 6, Math.min(634 - w / 2, t.cx));
+      let top = Math.max(3, t.y - 15 * K);
+      for (let z = 0; z < 6; z++) {
+        const q = gesetzt.find(g => Math.abs(g.x - x) < (g.w + w) / 2 + 4 && top < g.top + g.hh + 4 && top + hh > g.top - 4);
+        if (!q) break;
+        top = q.top - hh - 5 >= 3 ? q.top - hh - 5 : q.top + q.hh + 5;
+      }
+      gesetzt.push({ x, w, top, hh });
+      oben += '<g class="plot"' + t.act + ' aria-hidden="true">' + (t.stab ? '<path d="M' + t.cx + ' ' + t.stab + 'L' + Math.round(x) + ' ' + Math.round(top + hh - 2) + '" stroke="#17211c" stroke-width="3.4" stroke-linecap="round"/>' : '') +
+        '<g transform="translate(' + Math.round(x) + ' ' + Math.round(top + 15 * K) + ') scale(' + K + ')">' + schild(0, 0, t.name, t.sub) + '</g></g>';
     });
     return s + oben + '</svg>';
   }
@@ -1795,7 +1871,7 @@ if (typeof module !== 'undefined') module.exports = HK;
     const dazu = [];
     if (!eisen && !on) { dazu.push(HK.has(h, 'papier') ? 'dreilagiges Flauschpapier' : 'Schmirgelpapier, einlagig'); if (HK.has(h, 'heizung')) dazu.push('die Brille ist vorgewärmt'); if (HK.has(h, 'messing')) dazu.push('Spülung aus Messing'); }
     let html = '<div class="rules"><div class="hhead">' + face(h.owner, 40) + '<h2 style="font-size:34px">' + esc(t.name) + '</h2><span class="where">' + esc(bz(h.d)) + ' · ' + esc(site(h.d, h.slot)) + (h.slot === 0 ? ' (Bestlage)' : '') + ' · ' + esc(o.name) + '</span></div>' +
-      innen(h, ratio) + (h.closed > 0 ? '<p class="status amt">Amtlich gesperrt. Der Kontrollor der MA 48 passt auf, dass keiner hineingeht.</p>' : h.insp === state.week - 1 ? '<p class="status amt">Der Kontrollor der MA 48 war gerade da' + (h.inspRes === 'gold' ? ' und hat den Goldenen Häuslschlüssel dagelassen. Gern hat er es nicht getan.' : h.inspRes === 'strafe' ? ' und hat 800 € Strafe dagelassen. Die Nase hält er sich immer noch zu.' : ' und hat nichts gefunden. Er wirkt enttäuscht.') + '</p>' : h.rein === state.week ? '<p class="status amt">Die 48er sind da und kärchern. Heute glänzt es.</p>' : '') + '<p class="note tipp">Tipp auf eine ' + (eisen ? 'Muschel' : 'Tür') + ', dann schaust du genau dort hinein.</p>' +
+      '<div class="innenwrap">' + innen(h, ratio) + '</div><p class="note nurmob wisch">Zum Umsehen seitlich wischen.</p>' + (h.closed > 0 ? '<p class="status amt">Amtlich gesperrt. Der Kontrollor der MA 48 passt auf, dass keiner hineingeht.</p>' : h.insp === state.week - 1 ? '<p class="status amt">Der Kontrollor der MA 48 war gerade da' + (h.inspRes === 'gold' ? ' und hat den Goldenen Häuslschlüssel dagelassen. Gern hat er es nicht getan.' : h.inspRes === 'strafe' ? ' und hat 800 € Strafe dagelassen. Die Nase hält er sich immer noch zu.' : ' und hat nichts gefunden. Er wirkt enttäuscht.') + '</p>' : h.rein === state.week ? '<p class="status amt">Die 48er sind da und kärchern. Heute glänzt es.</p>' : '') + '<p class="note tipp">Tipp auf eine ' + (eisen ? 'Muschel' : 'Tür') + ', dann schaust du genau dort hinein.</p>' +
       '<div class="nahrow">' + nah(h, i, on) + '<div class="nahtxt"><h4>' + wort + ' ' + (i + 1) + ' von ' + K.n + '</h4>' +
       '<p><b>' + (on ? 'Besetzt.' : 'Frei, ' + cleanWord(dk) + '.') + '</b> ' + (on ? 'Da schaut man nicht hinein. Man hört nur, dass es jemandem ernst ist.' : dk >= 85 ? 'Hier könnte man vom Boden essen. Soll man aber nicht.' : dk >= 65 ? 'Passt schon. Hinsetzen kann man sich.' : dk >= 45 ? 'Na ja. Mit Papier auf der Brille geht es.' : dk >= 25 ? 'Hier hockt sich nur hin, wer wirklich muss.' : 'Pfui Teufel. Da geht nicht einmal die Taube hinein.') + '</p>' +
       (dazu.length ? '<p class="note">' + esc(dazu.join(' · ')) + '</p>' : '') +
@@ -1893,7 +1969,9 @@ if (typeof module !== 'undefined') module.exports = HK;
     const list = state.haeusl.filter(h => h.d === d.id), free = d.slots - list.length;
     const evs = ctx.evs.filter(e => e.d.indexOf(d.id) >= 0);
     const se = ctx.season, prof = HK.PROFILES[d.prof];
-    let h = '<div class="sec"><div class="tafel fr">' + esc(bz(d.id)) + '</div><p class="eigen">' + esc(d.eigen) + '</p>' +
+    let h = '<div class="sec"><div class="tafel fr">' + esc(bz(d.id)) + '</div>' +
+      '<div class="field nurmob bzwahl"><label for="bzwahl">Anderer Bezirk</label><select id="bzwahl" data-change="bezirk" data-fk="bzwahl">' + HK.DISTRICTS.map(x => '<option value="' + x.id + '"' + (x.id === d.id ? ' selected' : '') + '>' + esc(bz(x.id)) + '</option>').join('') + '</select></div>' +
+      '<p class="eigen">' + esc(d.eigen) + '</p>' +
       (evs.length ? '<div class="row">' + evs.map(e => '<span class="evtag">★ ' + esc(e.def.t) + '</span>').join('') + '</div>' : '') + '</div>';
     if (amtHier(d.id)) h += '<p class="status amt" role="status"><b>Die MA 48 hat sich angesagt.</b> Am Ende dieser Woche wird hier jedes Häusl beschnüffelt. Unter 40 Sauberkeit setzt es 800 € Strafe, unter 20 wird zugesperrt.</p>';
     h += '<div class="sec"><h3>Stellplätze</h3>' + kulisse(d) + '<p class="note">Der Bezirk von schräg oben. Tipp auf ein Häusl und du stehst drinnen. Tipp auf einen freien Bauplatz, um genau dort zu bauen.</p></div>';
@@ -2124,6 +2202,7 @@ if (typeof module !== 'undefined') module.exports = HK;
     umbau(el) { say(HK.umbau(state, ME, +el.dataset.h)); },
     reno(el) { say(HK.renovate(state, ME, +el.dataset.h)); },
     rein48(el) { say(HK.rufe48(state, ME, +el.dataset.h)); },
+    karte() { ui.scrollMap = true; },
     sell(el) { const id = +el.dataset.h; if (ui.confirmSell === id) { say(HK.sell(state, ME, id)); ui.confirmSell = null; } else { ui.confirmSell = id; ui.status = 'Wirklich verscherbeln? Noch ein Klick auf „Verkaufen“, und das Häusl ist weg.'; ui.bad = true; } },
     ad(el) { say(HK.werbung(state, ME, +el.dataset.d)); },
     loan(el) { say(HK.loan(state, ME, +el.dataset.x)); },
@@ -2139,7 +2218,7 @@ if (typeof module !== 'undefined') module.exports = HK;
   document.addEventListener('click', ev => {
     const el = ev.target.closest('[data-act]');
     if (!el || el.disabled) { if (ev.target.id === 'ov') { ui.sheet = null; render(); } return; }
-    const a = el.dataset.act, vorher = ui.sheet + ':' + ui.innen;
+    const a = el.dataset.act, vorher = ui.sheet + ':' + ui.innen, iw0 = document.querySelector('#sheet .innenwrap'), ix = iw0 ? iw0.scrollLeft : null;
     if (!actions[a]) return;
     if (!state && ['sel', 'rules', 'close'].indexOf(a) < 0) return;
     if (a !== 'sell') ui.confirmSell = null;
@@ -2148,14 +2227,21 @@ if (typeof module !== 'undefined') module.exports = HK;
     render(a === 'close' || a === 'endweek' || a === 'newGame' ? (ui.sheet ? 'close' : 'endweek') : null);
     if (ui.scrollBau) { ui.scrollBau = false; const bau = document.getElementById('bauen'); if (bau) bau.scrollIntoView({ block: 'center' }); }
     if (ui.sheet && vorher !== ui.sheet + ':' + ui.innen) { const b = document.querySelector('#sheet [data-fk="close"]'); if (b) b.focus({ preventScroll: true }); $('#ov').scrollTop = 0; }
+    const iw = document.querySelector('#sheet .innenwrap');
+    if (iw) iw.scrollLeft = ix != null && vorher === ui.sheet + ':' + ui.innen ? ix : (iw.scrollWidth - iw.clientWidth) / 2;
+    const sanft = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (a === 'sel' && eng() && el.classList.contains('bz')) { const pn = document.querySelector('.panel'); if (pn) pn.scrollIntoView({ block: 'start', behavior: sanft }); }
+    if (ui.scrollMap) { ui.scrollMap = false; window.scrollTo({ top: 0, behavior: sanft }); }
     if (ui.scrollNah) { ui.scrollNah = false; const nr = document.querySelector('#sheet .nahrow'); if (nr) nr.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   });
+  ENG.addEventListener('change', () => render());
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && ui.sheet) { ui.sheet = null; render('endweek'); return; }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && (ev.target.classList.contains('bz') || ev.target.classList.contains('plot') || ev.target.classList.contains('kab') || ev.target.classList.contains('tuer'))) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });
   document.addEventListener('change', ev => {
     const el = ev.target, c = el.dataset && el.dataset.change;
+    if (c === 'bezirk' && state) { ui.sel = +el.value; ui.site = null; save(); render('bzwahl'); }
     if (c === 'putz' && state) { say(HK.setPutz(state, ME, +el.dataset.h, +el.value)); save(); render(); }
     if (c === 'setup') { const n = $('#f-name'); if (n) ui.setup.name = n.value; ui.setup[el.name] = +el.value; render(el.id); const again = document.getElementById(el.id); if (again) again.focus({ preventScroll: true }); }
   });
