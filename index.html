@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Der Häuslkaiser</title>
 <meta name="claude:search" content="Der Häuslkaiser ist eine rundenbasierte Wirtschaftssimulation im Browser. Man baut und führt öffentliche Toiletten in den 23 Wiener Bezirken, legt Eintritt und Putzdienst fest und tritt gegen bis zu drei Computergegner an. Die Seite zeigt eine stilisierte Wien-Karte auf einer leicht versifften, gefliesten Klowand im Comic-Stil mit Sprüchen und gezeichneten Häusln, Bezirksbildern mit Sehenswürdigkeiten und Innenansichten jeder Kabine, eine Wochenzeitung und eine Rangliste, der Ton ist derb und wienerisch. Auch bekannt als Toiletten-Manager, Tycoon- oder Aufbauspiel.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Grenze+Gotisch:wght@500;700&family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
+/* Schriften liegen im Ordner fonts/, es wird nichts von fremden Servern geladen. */
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/barlow-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/grenze-gotisch-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/grenze-gotisch-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Permanent Marker"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/permanent-marker-latin-400-normal.woff2") format("woff2"); }
 :root {
   /* Eine Bildwelt: die geflieste Wand einer Wiener Bedürfnisanstalt. Glänzende Fliesen mit grüner Bordüre,
      Emailschilder, Riegel mit Frei und Besetzt, Klosprüche in Filzstift, eine Zeitung auf Klopapier.

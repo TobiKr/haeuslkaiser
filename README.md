@@ -6,7 +6,7 @@ Derber Wiener Schmäh inklusive. Alles ist Satire: Das Spiel hat nichts mit der 
 
 ## Spielen
 
-`index.html` im Browser öffnen, mehr braucht es nicht. Der Ordner `img/` muss daneben liegen. Der Spielstand bleibt im Browser gespeichert.
+`index.html` im Browser öffnen, mehr braucht es nicht. Die Ordner `img/` und `fonts/` müssen daneben liegen. Das Spiel lädt nichts von fremden Servern. Der Spielstand bleibt im Browser gespeichert.
 
 ## Was drin ist
 
@@ -23,12 +23,18 @@ Derber Wiener Schmäh inklusive. Alles ist Satire: Das Spiel hat nichts mit der 
 | `src/core.js` | Spiellogik ohne Oberfläche |
 | `src/ui.js`, `src/style.css`, `src/shell.html` | Oberfläche |
 | `img/` | Bilder und Figuren |
+| `fonts/` | Schriften |
+| `_headers` | Cache- und Sicherheitsangaben für Cloudflare Pages |
 | `build.js` | baut `index.html` aus den Teilen in `src/` |
 | `test/sim.js` | lässt die Computergegner gegeneinander spielen |
 | `test/*.test.js` | Klicktests mit Playwright, Bildschirmfotos landen in `test/out/` |
 | `tools/` | Skripte, mit denen die Bilder zugeschnitten und freigestellt wurden |
 
 Die Skripte in `tools/` erwarten die Rohbilder in einem Ordner `scenario/`, der nicht im Repository liegt.
+
+## Hosten
+
+Das Repository ist eine fertige statische Seite. Bei Cloudflare Pages: kein Framework, kein Build-Befehl, Ausgabeordner ist das Wurzelverzeichnis.
 
 ## Entwickeln
 
@@ -45,7 +51,7 @@ Es gibt keine Abhängigkeiten außer Node.js, für die Klicktests zusätzlich Pl
 - Idee und Regie: TobiKr
 - Code und Texte: mit Claude (Anthropic) geschrieben
 - Bilder und Figuren: mit Scenario erzeugt (Modell Seedream), danach zugeschnitten und freigestellt
-- Schriften: Grenze Gotisch, Barlow, Patrick Hand und Permanent Marker, zur Laufzeit von Google Fonts geladen und nicht Teil dieses Repositorys
+- Schriften: Grenze Gotisch, Barlow, Patrick Hand und Permanent Marker, liegen mit ihren eigenen Lizenzen im Ordner `fonts/`
 
 Das Spiel ist frei von älteren Klo-Wirtschaftssimulationen inspiriert, enthält aber weder deren Code noch deren Grafiken, Texte oder Namen.
 
