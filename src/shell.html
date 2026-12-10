@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der Häuslkaiser</title>
+<meta name="claude:search" content="Der Häuslkaiser ist eine rundenbasierte Wirtschaftssimulation im Browser. Man baut und führt öffentliche Toiletten in den 23 Wiener Bezirken, legt Eintritt und Putzdienst fest und tritt gegen bis zu drei Computergegner an. Die Seite zeigt eine stilisierte Wien-Karte auf einer leicht versifften, gefliesten Klowand im Comic-Stil mit Sprüchen und gezeichneten Häusln, Bezirksbildern mit Sehenswürdigkeiten und Innenansichten jeder Kabine, eine Wochenzeitung und eine Rangliste, der Ton ist derb und wienerisch. Auch bekannt als Toiletten-Manager, Tycoon- oder Aufbauspiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Grenze+Gotisch:wght@500;700&family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wobm" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>
+</defs></svg>
+<header class="bar">
+  <div class="brand">
+    <span class="nn" aria-hidden="true">00</span>
+    <div class="brandtxt">
+      <h1 class="sign fr">Der Häuslkaiser</h1>
+      <span class="tag">A Gschäft is a Gschäft</span>
+    </div>
+  </div>
+  <div id="barlive" style="display:contents"></div>
+</header>
+<main class="game">
+  <div class="mapcol">
+    <div class="mapframe"><svg id="map" viewBox="0 0 652 512" role="group" aria-label="Karte der Wiener Bezirke"></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <p class="spruch" id="spruch"></p>
+  </div>
+  <section class="panel" aria-label="Amtsstube">
+    <nav class="tabs" id="tabs" role="tablist" hidden></nav>
+    <div class="pane" id="pane"></div>
+  </section>
+</main>
+<div class="overlay" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>
+/*CORE*/
+</script>
+<script>
+/*UI*/
+</script>
+</body>
+</html>
